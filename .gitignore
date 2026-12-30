@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+coverage/
+preview/
+functions/lib/
+functions/node_modules/
+tools/art/.cache/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+*-debug.log
+.firebase/
+.DS_Store
