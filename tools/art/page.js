@@ -1,7 +1,7 @@
 // Runs inside headless Chromium. window.art.* is called by render.mjs.
 import view from '../../src/game/camera.json';
-import { LIGHT, SHADOW, THREE, setSeed } from './kit.js';
-import { ICONS, LANDS, NO_SHADOW, SPRITES } from './models.js';
+import { C, LIGHT, SHADOW, THREE, setSeed } from './kit.js';
+import { ICONS, LANDS, NO_SHADOW, PIECES, SPRITES } from './models.js';
 import { buildIsland, patch } from './island.js';
 
 const SS = 2, { scale: S, squash } = view; // px per world unit, and how much the ground is flattened
@@ -28,6 +28,14 @@ function stage(object, { w, h, cx = 0, cy = 0, target = [0, 0, 0], reach, map = 
   return { scene, cam };
 }
 const shot = ({ scene, cam }) => { renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png'); };
+/** The last picture again with a dark edge this many px wide round it. */
+function edged(px, color) {
+  const src = renderer.domElement, make = () => Object.assign(document.createElement('canvas'), { width: src.width, height: src.height }), a = make(), b = make(), x = a.getContext('2d'), y = b.getContext('2d'), n = 40;
+  for (let i = 0; i < n; i++) x.drawImage(src, Math.cos((i / n) * 2 * Math.PI) * px * SS, Math.sin((i / n) * 2 * Math.PI) * px * SS);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, a.width, a.height);
+  y.drawImage(a, 0, 0); y.drawImage(src, 0, 0);
+  return b.toDataURL('image/png');
+}
 const shadowOnly = object => object.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); });
 const floor = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 1 })); m.receiveShadow = true; return m; };
 
@@ -37,7 +45,7 @@ const grounds = LANDS.map(l => `ground_${l}`);
 const make = name => (name.startsWith('ground_') ? patch(name.slice(7)) : SPRITES[name]());
 window.art = {
   sprites: [...grounds, ...Object.keys(SPRITES)], flat: [...grounds, ...NO_SHADOW], icons: Object.keys(ICONS), size: SIZE, up: UP,
-  sprite(name) { seedFor(name); return shot(stage(make(name), { w: SIZE, h: SIZE, cy: UP, reach: 2.6, tint: NO_SHADOW.includes(name) ? [0.93, 0.87, 0.89] : name === 'crab' ? SOFT : SHADOW })); },
+  sprite(name) { seedFor(name); const png = shot(stage(make(name), { w: SIZE, h: SIZE, cy: UP, reach: 2.6, tint: NO_SHADOW.includes(name) ? [0.93, 0.87, 0.89] : name === 'crab' || PIECES.includes(name) ? SOFT : SHADOW })); return PIECES.includes(name) ? edged(7, C.edge) : png; },
   shadow(name) { seedFor(name); const o = make(name); shadowOnly(o); const g = new THREE.Group(); g.add(o, floor()); return shot(stage(g, { w: SIZE, h: SIZE, cy: UP, reach: 2.6 })); },
   icon(name) {
     setSeed(5);

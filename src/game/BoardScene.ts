@@ -13,10 +13,10 @@ type Point = { x: number; y: number };
 const { scale: S, squash } = camera, LIFT = Math.sqrt(1 - squash * squash) * S;
 /** A spot on the island to a spot in the picture. */
 const iso = (x: number, z: number, up = 0): Point => ({ x: x * S, y: z * S * squash - up * LIFT });
-const D = { sea: -100, island: -50, ground: -40, pathShadow: -35, path: -30, shadow: -20, token: -10, standing: 1000, sign: 3000, mark: 4000, fx: 5000, cloud: 6000 };
+const D = { sea: -100, island: -50, ground: -40, pathShadow: -35, shadow: -20, path: -15, token: -10, standing: 1000, crab: 1450, /** Homes go in front of scenery and the crab, so nobody has to hunt for them. */ home: 2000, sign: 3000, mark: 4000, fx: 5000, cloud: 6000 };
 const C = { shadow: 0xa999c7, sea: 0x00c49a, cream: 0xfff4dc, green: 0x7fbf4d, greenD: 0x528c3a, gold: 0xf8d24a, ink: 0x54384c, pink: 0xd9486f };
 /** Where the number sits on its tile, and the crab just behind it. */
-const TOKEN = 0.2, CRAB = -0.27;
+const TOKEN = 0.05, CRAB = -0.42;
 /** Half the width and height of the part that must fit on screen. */
 const FIT = { w: 5.15 * S, h: 4.95 * S * squash };
 const calm = () => prefs.get().calm;
@@ -180,7 +180,7 @@ export class BoardScene extends Phaser.Scene {
     const old = this.pieces.get(key);
     if (old?.frame === frame) return;
     old?.img.destroy(); old?.shadow.destroy();
-    const p = iso(x, z), img = this.sprite(frame, p).setDepth(flat ? D.path : D.standing + p.y), shadow = this.shadow(frame, p, flat ? D.pathShadow : D.shadow);
+    const p = iso(x, z), img = this.sprite(frame, p).setDepth(flat ? D.path : D.home + p.y), shadow = this.shadow(frame, p, flat ? D.pathShadow : D.shadow);
     this.pieces.set(key, { img, shadow, frame });
     if (!pop || calm()) return;
     shadow.setAlpha(0); this.tweens.add({ targets: shadow, alpha: 1, duration: 300 });
@@ -202,16 +202,16 @@ export class BoardScene extends Phaser.Scene {
   private moveCrab(hex: number, hop: boolean) {
     const h = HEXES[hex], p = iso(h.x, h.z + CRAB, 0.05);
     if (!this.crab) {
-      this.crab = { img: this.sprite('crab', p).setDepth(D.standing + p.y + 40), shadow: this.shadow('crab', p), hex };
+      this.crab = { img: this.sprite('crab', p).setDepth(D.crab), shadow: this.shadow('crab', p), hex };
       this.idle({ targets: this.crab.img, scaleY: 1.04, scaleX: 0.98, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     } else if (this.crab.hex !== hex) {
       const { img, shadow } = this.crab, from = { x: img.x, y: img.y };
       this.crab.hex = hex; shadow.setPosition(p.x, p.y);
-      if (!hop || calm()) img.setPosition(p.x, p.y).setDepth(D.standing + p.y + 40);
+      if (!hop || calm()) img.setPosition(p.x, p.y).setDepth(D.crab);
       else {
         img.setDepth(D.fx); shadow.setAlpha(0);
         this.tweens.addCounter({ from: 0, to: 1, duration: 620, ease: 'Sine.inOut', onUpdate: t => { const k = t.getValue() ?? 1; img.setPosition(from.x + (p.x - from.x) * k, from.y + (p.y - from.y) * k - Math.sin(k * Math.PI) * 170); },
-          onComplete: () => { img.setPosition(p.x, p.y).setDepth(D.standing + p.y + 40); shadow.setAlpha(1); this.dust(p); if (!calm()) this.cameras.main.shake(120, 0.003); } });
+          onComplete: () => { img.setPosition(p.x, p.y).setDepth(D.crab); shadow.setAlpha(1); this.dust(p); if (!calm()) this.cameras.main.shake(120, 0.003); } });
       }
     }
     this.tokens.forEach((t, i) => t?.setAlpha(i === hex ? 0.62 : 1));

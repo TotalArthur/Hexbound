@@ -16,10 +16,12 @@ Hexbound shares its look with Farmstead Valley, also by AWD Labs: chunky, low-po
 ## Drawing the world
 
 - The camera looks from +z with the ground flattened to 0.74 (`src/game/camera.json`). 1 unit is the side of a tile, 170px. Changing it means running `npm run art` again.
-- Big facets, three hard steps of light from the right, faint brush blotches. No outlines, gradients or gloss.
+- Big facets, three hard steps of light from the right, faint brush blotches. No gradients or gloss, and no outlines except on player pieces.
+- **Player pieces come first.** Homes and paths use the brightest colours on the board and have a dark edge (`art-edge`). Homes are drawn in front of scenery and paths on top of shadows.
+- Scenery stays lower than a cottage's roof. `LOW` in `tools/art/models.js` sets its size for each kind of tile.
 - Shadows are `shadow`, multiplied over the ground. Never grey or black.
 - Tiles are set into the sand so a channel is left between them. Paths run along the channels and homes stand where they meet.
-- Keep the middle front of every tile clear for its number. Tall things go at the back.
+- Keep the middle of every tile clear for its number, and check that a home on the corner below doesn't cover it. Tall things go at the back.
 - Each tile has a ground colour of its own (`land-`), used again on its card.
 - The crab is the only character. It wears a hat, looks cross, and never hides a number.
 

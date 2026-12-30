@@ -76,23 +76,26 @@ const flag = (color, h = 0.5) => group([bar([0, 0, 0], [0, h, 0], 0.025, C.post)
 const wallOf = s => (s === 'cream' ? C.woodDark : C.cream);
 const cottage = s => {
   const c = shades(s), w = 0.95, d = 0.84, h = 0.44;
-  return turned(group([box(w + 0.16, 0.08, d + 0.16, C.rock), group([walls(w, d, h, 0.5, wallOf(s)), gable(w, d, 0.5, c, { y: h }), face(door(c[2]), 'z', -0.2, 0, d / 2), face(win(0.2, 0.2), 'z', 0.25, 0.14, d / 2 + 0.01), face(win(), 'x', 0, 0.17, w / 2 + 0.01)], { p: [0, 0.07, 0] }), chimney(-0.28, -0.2, 0.6, 0.52)], { s: 0.46 }));
+  return turned(group([box(w + 0.16, 0.08, d + 0.16, C.rock), group([walls(w, d, h, 0.5, wallOf(s)), gable(w, d, 0.5, c, { y: h }), face(door(c[2]), 'z', -0.2, 0, d / 2), face(win(0.2, 0.2), 'z', 0.25, 0.14, d / 2 + 0.01), face(win(), 'x', 0, 0.17, w / 2 + 0.01)], { p: [0, 0.07, 0] }), chimney(-0.28, -0.2, 0.6, 0.52)], { s: 0.47 }));
 };
 const house = s => {
   const c = shades(s), w = 1.05, d = 0.9, h = 0.86, W = wallOf(s);
   return turned(group([box(1.56, 0.1, 1.24, C.rock, { p: [-0.12, 0, 0] }), group([
     walls(w, d, h, 0.52, W), gable(w, d, 0.52, c, { y: h }), box(w * 1.06, 0.06, d * 1.06, C.wood2, { p: [0, 0.43, 0] }),
     face(door(c[2]), 'z', 0.0, 0, d / 2), face(win(0.2, 0.22), 'z', -0.3, 0.55, d / 2 + 0.02), face(win(0.2, 0.22), 'z', 0.3, 0.55, d / 2 + 0.02), face(win(0.26, 0.24), 'x', 0, 0.56, w / 2 + 0.02), face(win(0.26, 0.2), 'x', 0, 0.12, w / 2 + 0.01),
-    group([cyl(0.33, 0.29, 1.42, W, { n: 8 }), cyl(0.33, 0.33, 0.07, C.wood2, { n: 8, p: [0, 1.36, 0] }), cyl(0.44, 0.02, 0.56, c[0], { n: 8, p: [0, 1.42, 0] }), group(win(0.16, 0.24), { p: [0.21, 0.95, 0.21], r: [0, -PI / 4, 0] }), group([flag(c[0], 0.42)], { p: [0, 1.88, 0] })], { p: [-0.6, 0, 0.12] }),
-  ], { p: [0, 0.08, 0] })], { s: 0.46 }));
+    group([cyl(0.33, 0.29, 1.2, W, { n: 8 }), cyl(0.33, 0.33, 0.07, C.wood2, { n: 8, p: [0, 1.14, 0] }), cyl(0.44, 0.02, 0.5, c[0], { n: 8, p: [0, 1.2, 0] }), group(win(0.16, 0.24), { p: [0.21, 0.73, 0.21], r: [0, -PI / 4, 0] }), group([flag(c[0], 0.36)], { p: [0, 1.62, 0] })], { p: [-0.6, 0, 0.12] }),
+  ], { p: [0, 0.08, 0] })], { s: 0.45 }));
 };
-const path = (s, turn) => { const c = shades(s); return group([...[-0.065, 0.065].map(z => box(0.76, 0.035, 0.035, C.woodDark, { p: [0, 0, z] })), ...Array.from({ length: 7 }, (_, i) => box(0.094, 0.05, 0.225 + rnd(-0.015, 0.02), c[i % 3 === 1 ? 2 : 0], { c: 0.014, p: [-0.324 + i * 0.108, 0.025, rnd(-0.008, 0.008)], r: [0, rnd(-0.05, 0.05), 0] }))], { r: [0, turn, 0] }); };
+const path = (s, turn) => { const c = shades(s); return group([...[-0.09, 0.09].map(z => box(0.8, 0.045, 0.04, C.woodDark, { p: [0, 0, z] })), ...Array.from({ length: 6 }, (_, i) => box(0.125, 0.07, 0.3 + rnd(-0.015, 0.02), c[i % 3 === 1 ? 2 : 0], { c: 0.016, p: [-0.34 + i * 0.136, 0.035, rnd(-0.008, 0.008)], r: [0, rnd(-0.04, 0.04), 0] }))], { r: [0, turn, 0] }); };
 
 // ---------- what grows, grazes and gets dug up on each tile ----------
 const at = (x, z, o, a = 0, s = 1) => group([o], { p: [x, 0, z], r: [0, a, 0], s });
 const bricks = (n = 3) => group(Array.from({ length: n }, (_, y) => [0, 1].map(i => box(0.13, 0.055, 0.1, pick([C.terra, C.terraDark, '#ee9a66']), { c: 0.01, p: [(i - 0.5) * 0.14 + (y % 2) * 0.03, y * 0.058, rnd(-0.008, 0.008)] }))));
 const fence = n => group([...Array.from({ length: n + 1 }, (_, i) => box(0.035, 0.17, 0.035, C.post, { p: [i * 0.17, 0, 0] })), ...[0.05, 0.11].map(y => box(n * 0.17 + 0.05, 0.026, 0.02, C.wood, { p: [n * 0.085, y, 0.01], r: [0, 0, rnd(-0.02, 0.02)] }))]);
 const crystal = c => group([[0, 0, 0.2, 0], [0.06, 0.02, 0.13, -0.35], [-0.05, 0.02, 0.12, 0.35]].map(([x, z, h, a]) => cyl(0.035, 0.004, h, c, { n: 5, p: [x, 0, z], r: [0, 0, a] })));
+/** Scenery is kept low so it never hides a home or a path: how big it is, and how tall on top of that. */
+const LOW = { timber: [0.68, 0.95], wool: [0.84, 1], wheat: [1, 0.62], clay: [0.78, 0.9], stone: [0.74, 0.72], cove: [0.7, 1] };
+const low = (land, kids) => kids.flat(9).filter(Boolean).map(o => { const [k, tall] = LOW[land]; o.scale.multiply(new THREE.Vector3(k, k * tall, k)); o.position.x *= 0.95; o.position.z *= 0.95; return o; });
 const clearing = 0.33; // kept free in the middle of the tile for the number
 const props = {
   timber: [
@@ -107,7 +110,7 @@ const props = {
     const k = [];
     for (let z = -0.62; z < 0.5; z += 0.135) for (let x = -0.68; x < 0.7; x += 0.095) {
       const X = x + rnd(-0.015, 0.015), Z = z + rnd(-0.01, 0.01), edge = Math.max(Math.abs(X), Math.abs(X) / 2 + Math.abs(Z) * 0.866);
-      if (edge > 0.66 || Math.hypot(X, (Z - 0.2) * 1.02) < clearing + 0.02 || (v && Math.hypot(X - 0.45, Z - 0.12) < 0.2)) continue;
+      if (edge > 0.66 || Math.hypot(X, (Z - 0.06) * 1.02) < clearing + 0.02 || (v && Math.hypot(X - 0.45, Z - 0.12) < 0.2)) continue;
       k.push(at(X, Z, stalk(), rnd(0, 6)));
     }
     if (v) k.push(group([cyl(0.12, 0.12, 0.2, C.straw, { n: 10, paint: 0.1, scale: 14 }), cyl(0.085, 0.085, 0.01, C.gold, { n: 10, p: [0, 0.2, 0] })], { p: [0.52, 0.12, 0.05], r: [PI / 2, 0, -0.35] }));
@@ -121,7 +124,7 @@ const props = {
     () => [at(-0.32, -0.38, rock(0.32, 0.56, C.rock2)), at(0.12, -0.5, rock(0.27, 0.42, C.rock)), at(0.48, -0.26, rock(0.22, 0.32, C.rock2)), at(-0.62, 0.08, rock(0.13, 0.15, C.rock)), at(0.6, 0.14, rock(0.1, 0.1, C.rock2)), at(0.3, -0.2, crystal(C.blue)), at(-0.5, 0.36, crystal(C.blue), 0.6, 0.8), at(0.46, 0.4, rock(0.09, 0.08, C.rock))],
     () => [at(0.26, -0.42, rock(0.36, 0.62, C.rock)), at(-0.22, -0.48, rock(0.26, 0.36, C.rock2)), at(-0.54, -0.18, rock(0.2, 0.28, C.rock)), at(0.62, -0.04, rock(0.13, 0.17, C.rock2)), at(-0.6, 0.18, crystal(C.blue), 0, 0.9), at(0.54, 0.32, rock(0.13, 0.12, C.rock)), at(-0.06, -0.2, rock(0.08, 0.07, C.rock2)), at(-0.44, 0.42, rock(0.08, 0.07, C.rock))],
   ],
-  cove: [() => [at(-0.44, -0.34, palm(1.6, 0.42, 0.5), 0, 0.46), at(0.42, -0.42, palm(1.2, -0.3, 0.3), 0, 0.42), at(0.56, 0.2, group([log(0.34, 0.045)], { p: [0.1, 0.045, 0] }), 0.5), at(-0.56, 0.24, rock(0.12, 0.12, C.rock)), at(-0.4, 0.4, group(ring(5, () => leaf(0.09, 0.05, C.orange, { rise: 0, drop: 0, seg: 2 })), { p: [0, 0.02, 0] })), at(0.36, 0.46, ball(0.045, C.pink, { d: 0, s: [1, 0.6, 1], p: [0, 0.02, 0] })), at(0.06, -0.58, tuft(C.lime))]],
+  cove: [() => [at(-0.5, 0.02, palm(1.6, 0.42, 0.5), 0, 0.46), at(0.5, -0.1, palm(1.2, -0.3, 0.3), 0, 0.42), at(0.56, 0.2, group([log(0.34, 0.045)], { p: [0.1, 0.045, 0] }), 0.5), at(-0.56, 0.24, rock(0.12, 0.12, C.rock)), at(-0.4, 0.4, group(ring(5, () => leaf(0.09, 0.05, C.orange, { rise: 0, drop: 0, seg: 2 })), { p: [0, 0.02, 0] })), at(0.36, 0.46, ball(0.045, C.pink, { d: 0, s: [1, 0.6, 1], p: [0, 0.02, 0] })), at(0.06, -0.58, tuft(C.lime))]],
 };
 const boat = () => group([mesh(hull([[-0.3, 0.3, -0.45], [0.3, 0.3, -0.45], [-0.34, 0.3, 0.2], [0.34, 0.3, 0.2], [0, 0.34, 0.66], [-0.2, 0, -0.4], [0.2, 0, -0.4], [-0.2, 0, 0.2], [0.2, 0, 0.2], [0, 0.02, 0.5]]), C.wood2), mesh(hull([[-0.23, 0.305, -0.38], [0.23, 0.305, -0.38], [-0.26, 0.305, 0.17], [0.26, 0.305, 0.17], [0, 0.335, 0.52]]), C.brown), box(0.54, 0.05, 0.14, C.wood3, { p: [0, 0.29, -0.2] }), box(0.54, 0.05, 0.14, C.wood3, { p: [0, 0.29, 0.14] })], { p: [0, -0.1, 0] });
 const sail = (c = C.magenta) => group([boat(), bar([0, 0.2, 0.05], [0, 1.25, 0.05], 0.035, C.post), mesh(hull([[0.02, 0.42, 0.09], [0.02, 1.2, 0.07], [0.62, 0.45, -0.2], [0.02, 0.42, 0.05], [0.02, 1.2, 0.05]]), C.white), mesh(hull([[-0.03, 0.5, 0.09], [-0.03, 1.02, 0.07], [-0.36, 0.52, 0.3], [-0.03, 0.5, 0.05]]), c)]);
@@ -131,11 +134,13 @@ const token = () => group([cyl(0.29, 0.3, 0.05, C.woodDark, { n: 24 }), cyl(0.26
 export const LANDS = Object.keys(props);
 /** Sprites standing on the board. The game sorts these by how near they are. */
 export const SPRITES = {
-  ...Object.fromEntries(LANDS.flatMap(l => props[l].map((f, i) => [`${l}${i + 1}`, () => group(f(), { p: [0, 0.05, 0] })]))),
+  ...Object.fromEntries(LANDS.flatMap(l => props[l].map((f, i) => [`${l}${i + 1}`, () => group(low(l, f()), { p: [0, 0.05, 0] })]))),
   ...Object.fromEntries(SEATS.flatMap((s, i) => [[`cottage${i}`, () => cottage(s)], [`house${i}`, () => house(s)], ...[PI / 2, PI / 6, -PI / 6].map((a, k) => [`path${i}_${k}`, () => path(s, a)])])),
   crab, token, boat1: () => group([boat()], { s: 0.62, r: [0, 0.9, 0] }), boat2: () => group([sail()], { s: 0.6, r: [0, -0.8, 0] }), boat3: () => group([sail(C.orange)], { s: 0.6, r: [0, 0.7, 0] }),
   cloud1: () => group([cloud([[0, 0, 0, 0.85], [0.95, 0, 0.1, 0.62], [-0.95, 0, 0.05, 0.66], [1.6, 0, 0, 0.36], [-1.6, 0, 0.1, 0.4], [0.4, 0.3, -0.2, 0.6]])], { s: 0.8 }), cloud2: () => group([cloud([[0.2, 0, 0, 0.7], [-0.7, 0, 0.1, 0.5], [0.95, 0, 0.05, 0.44], [-1.2, 0, 0, 0.3]])], { s: 0.8 }),
 };
+/** Pieces belonging to players get a dark edge, so they stand out from the island. */
+export const PIECES = Object.keys(SPRITES).filter(n => /^(cottage|house|path)\d/.test(n));
 export const NO_SHADOW = ['cloud1', 'cloud2'];
 
 // ---------- icons ----------
