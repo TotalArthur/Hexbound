@@ -1,0 +1,41 @@
+{
+  "name": "hexbound",
+  "version": "0.1.0",
+  "private": true,
+  "author": "AWD Labs",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx -y serve out",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "sim": "node tools/sim.mjs",
+    "typecheck": "tsc --noEmit",
+    "art": "node tools/art/render.mjs",
+    "preview": "node tools/preview.mjs",
+    "functions:build": "esbuild functions/src/index.ts --bundle --platform=node --target=node22 --format=esm --external:firebase-admin --external:firebase-functions --outfile=functions/lib/index.js",
+    "emulators": "npm run functions:build && npx -y firebase-tools emulators:start --project demo-hexbound",
+    "test:cloud": "npm run functions:build && npx -y firebase-tools emulators:exec --project demo-hexbound \"node tools/cloudtest.mjs\""
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^6.0.2",
+    "@fontsource/lilita-one": "^6.0.0",
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "phaser": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

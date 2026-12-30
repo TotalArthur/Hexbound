@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // The browser can only look. Every change goes through the functions.
+    // A room can be opened by anyone who has its code. Rooms can't be listed.
+    match /rooms/{code} { allow get: if request.auth != null; }
+    // The full game, with every hand and the deck, is for the server only. Players get their own view of it.
+    match /matches/{code} {
+      allow read, write: if false;
+      match /views/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "firestore": { "rules": "firestore.rules", "location": "europe-west2" },
+  "functions": { "source": "functions", "runtime": "nodejs22", "predeploy": ["npm run functions:build"] },
+  "hosting": {
+    "public": "out", "cleanUrls": true, "ignore": ["firebase.json", "**/.*"],
+    "headers": [{ "source": "/_next/static/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }]
+  },
+  "emulators": { "auth": { "port": 9099 }, "functions": { "port": 5001 }, "firestore": { "port": 8080 }, "ui": { "enabled": false }, "hub": { "port": 4400 } }
+}
