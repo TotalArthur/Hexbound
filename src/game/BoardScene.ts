@@ -13,16 +13,25 @@ type Point = { x: number; y: number };
 const { scale: S, squash } = camera, LIFT = Math.sqrt(1 - squash * squash) * S;
 /** A spot on the island to a spot in the picture. */
 const iso = (x: number, z: number, up = 0): Point => ({ x: x * S, y: z * S * squash - up * LIFT });
-const D = { sea: -100, island: -50, ground: -40, pathShadow: -35, shadow: -20, path: -15, token: -10, standing: 1000, crab: 1450, /** Homes go in front of scenery and the crab, so nobody has to hunt for them. */ home: 2000, sign: 3000, mark: 4000, fx: 5000, cloud: 6000 };
+const D = { sea: -100, island: -50, ground: -40, pathShadow: -35, shadow: -20, path: -15, token: -10, standing: 1000, sign: 3000, mark: 4000, fx: 5000, cloud: 6000 };
 const C = { shadow: 0xa999c7, sea: 0x00c49a, cream: 0xfff4dc, green: 0x7fbf4d, greenD: 0x528c3a, gold: 0xf8d24a, ink: 0x54384c, pink: 0xd9486f };
-/** Where the number sits on its tile, and the crab just behind it. */
-const TOKEN = 0.05, CRAB = -0.42;
+/** Where the number sits on its tile, and the crab just behind it. With Bold pieces, homes and the crab also go in front of all scenery. */
+const LOOK = { usual: { token: 0.2, crab: -0.27, home: 1000, crabUp: (y: number) => 1040 + y }, bold: { token: 0.05, crab: -0.42, home: 2000, crabUp: () => 1450 } };
+/** How solid scenery stays when it covers a piece. */
+const FADED = 0.4;
 /** Half the width and height of the part that must fit on screen. */
 const FIT = { w: 5.15 * S, h: 4.95 * S * squash };
 const calm = () => prefs.get().calm;
 
 export class BoardScene extends Phaser.Scene {
-  private anchors: Record<string, Point> = {};
+  private anchors: Record<string, Record<string, Point>> = {};
+  private bold = false;
+  private clear = true;
+  /** Every bit of scenery standing on a tile. */
+  private scenery: { img: Img; hex: number }[] = [];
+  private fadedFor = '';
+  /** Which pixels of a sheet are solid, at a quarter of its size. */
+  private solid: Record<string, { w: number; data: Uint8ClampedArray }> = {};
   private land = '';
   private tiles: Phaser.GameObjects.GameObject[] = [];
   private tokens: (Phaser.GameObjects.Container | null)[] = [];
@@ -46,12 +55,35 @@ export class BoardScene extends Phaser.Scene {
   preload() {
     this.load.setPath(`${BASE}assets/`);
     this.load.image('island', file('island.webp')); this.load.image('water', file('water.webp'));
-    this.load.atlas('s', file('sprites.webp'), file('sprites.json')); this.load.json('info', file('sprites.json'));
+    this.loadSheet('sprites'); this.bold = prefs.get().bold; this.clear = prefs.get().clear;
+    if (this.bold) this.loadSheet('bold');
     this.load.setPath('');
     for (const r of [...RESOURCES, 'trade']) this.load.image(`i_${r}`, icon(r));
   }
+  private loadSheet(name: string) { this.load.atlas(name, file(`${name}.webp`), file(`${name}.json`)); this.load.json(`${name}Info`, file(`${name}.json`)); }
+  private readSheet(name: string) {
+    this.anchors[name] = Object.fromEntries(Object.entries((this.cache.json.get(`${name}Info`) as { frames: Record<string, { anchor: Point }> }).frames).map(([k, f]) => [k, f.anchor]));
+    const src = this.textures.get(name).getSourceImage() as HTMLImageElement, c = document.createElement('canvas'), w = (c.width = Math.ceil(src.width / 4)); c.height = Math.ceil(src.height / 4);
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(src, 0, 0, w, c.height);
+    this.solid[name] = { w, data: x.getImageData(0, 0, w, c.height).data };
+  }
+  /** Someone changed how the board looks in Settings. */
+  private restyle() {
+    const { bold, clear } = prefs.get();
+    if (clear !== this.clear) { this.clear = clear; this.fade(); }
+    if (bold === this.bold) return;
+    if (bold && !this.textures.exists('bold')) {
+      if (this.load.isLoading()) return;
+      this.load.setPath(`${BASE}assets/`); this.loadSheet('bold'); this.load.setPath('');
+      this.load.once('complete', () => { if (this.textures.exists('bold')) { this.readSheet('bold'); this.restyle(); } });
+      this.load.start();
+      return;
+    }
+    this.bold = bold; const v = this.view; this.wipe(); this.sync(); this.view = v; this.look();
+  }
+  private get style() { return this.bold ? LOOK.bold : LOOK.usual; }
   create() {
-    for (const [k, f] of Object.entries((this.cache.json.get('info') as { frames: Record<string, { anchor: Point }> }).frames)) this.anchors[k] = f.anchor;
+    this.readSheet('sprites'); if (this.bold) this.readSheet('bold');
     this.cameras.main.setBackgroundColor(C.sea);
     for (const [scale, color, alpha] of [[2.7, 0x00bb95, 0.75], [1.25, 0x4fdcb6, 0.6]] as const) this.waves.push(this.add.tileSprite(0, 0, 9000, 7000, 'water').setTileScale(scale, scale * 0.66).setTint(color).setAlpha(alpha).setDepth(D.sea));
     this.add.image(0, 0, 'island').setDepth(D.island);
@@ -69,7 +101,7 @@ export class BoardScene extends Phaser.Scene {
     this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _x: number, dy: number) => this.zoomAt(p, Math.exp(-dy * 0.0012)));
     this.scale.on('resize', () => this.refit());
     this.refit();
-    this.off.push(app.subscribe(() => this.sync()));
+    this.off.push(app.subscribe(() => this.sync()), prefs.subscribe(() => this.restyle()));
     this.events.once('shutdown', () => this.off.forEach(f => f()));
     this.sync();
     this.game.events.emit('ready');
@@ -128,7 +160,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   // ---------- drawing ----------
-  private sprite(frame: string, p: Point): Img { const a = this.anchors[frame]; return this.add.image(p.x, p.y, 's', frame).setOrigin(a.x, a.y); }
+  private sprite(frame: string, p: Point): Img { const sheet = this.bold && this.anchors.bold[frame] ? 'bold' : 'sprites', a = this.anchors[sheet][frame]; return this.add.image(p.x, p.y, sheet, frame).setOrigin(a.x, a.y); }
   private shadow(frame: string, p: Point, depth = D.shadow): Img { return this.sprite(`${frame}_shadow`, p).setTint(C.shadow).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(depth); }
   private idle(o: Phaser.Types.Tweens.TweenBuilderConfig) { if (!calm()) this.tweens.add(o); }
   private text(x: number, y: number, s: string, size: number, color: string) { return this.add.text(x, y, s, { fontFamily: "'Lilita One', sans-serif", fontSize: size, color }).setOrigin(0.5).setResolution(2); }
@@ -136,16 +168,16 @@ export class BoardScene extends Phaser.Scene {
   private sync() {
     const { view: v, ghost } = app.get();
     if (!v) { if (this.started) this.wipe(); if (!this.land) this.demo(); return; }
-    if (v.started !== this.started) { this.wipe(); this.started = v.started; this.seen = v.events.at(-1)?.n ?? 0; this.view = { k: 1, x: 0, y: 0 }; this.refit(); }
+    if (v.started !== this.started || this.land === 'demo') { this.wipe(); this.started = v.started; this.seen = v.events.at(-1)?.n ?? 0; this.view = { k: 1, x: 0, y: 0 }; this.refit(); }
     const key = JSON.stringify(v.board);
     if (key !== this.land) this.lay(v.board, key);
     const fresh = v.events.filter(e => e.n > this.seen), pop = fresh.length > 0;
     this.seen = v.events.at(-1)?.n ?? this.seen;
-    this.standPieces(v, pop); this.moveCrab(v.crab, pop); this.mark(choice(), v, ghost);
+    this.standPieces(v, pop); this.fade(); this.moveCrab(v.crab, pop); this.mark(choice(), v, ghost);
     fresh.forEach(e => this.react(e, v));
   }
   private wipe() {
-    this.tiles.forEach(t => t.destroy()); this.tiles = []; this.tokens = []; this.land = ''; this.started = 0; this.seen = 0;
+    this.tiles.forEach(t => t.destroy()); this.tiles = []; this.scenery = []; this.fadedFor = ''; this.tokens = []; this.land = ''; this.started = 0; this.seen = 0;
     this.pieces.forEach(p => { p.img.destroy(); p.shadow.destroy(); }); this.pieces.clear();
     this.crab?.img.destroy(); this.crab?.shadow.destroy(); this.crab = null; this.clearMarks();
   }
@@ -155,19 +187,21 @@ export class BoardScene extends Phaser.Scene {
     this.lay({ land: [...land], numbers: [11, 4, 9, 6, 3, 10, 12, 5, 8, 0, 11, 4, 10, 9, 5, 2, 8, 3, 6], docks: [null, 'wool', null, 'clay', 'timber', null, 'wheat', 'stone', null] }, 'demo');
     ([[14, 0, 1], [20, 1, 0], [31, 2, 0], [36, 3, 1], [9, 2, 0], [43, 0, 0]] as const).forEach(([c, seat, big]) => this.stand(`h${c}`, `${big ? 'house' : 'cottage'}${seat}`, CORNERS[c].x, CORNERS[c].z, false));
     ([[14, 0], [20, 1], [31, 2], [36, 3], [43, 0]] as const).forEach(([c, seat]) => CORNERS[c].edges.slice(0, 2).forEach(e => this.stand(`p${e}`, `path${seat}_${EDGES[e].lean}`, EDGES[e].x, EDGES[e].z, false, true)));
-    this.moveCrab(9, false);
+    this.fade(); this.moveCrab(9, false);
   }
   private lay(board: GameView['board'], key: string) {
-    this.tiles.forEach(t => t.destroy()); this.tiles = []; this.tokens = []; this.land = key;
+    this.tiles.forEach(t => t.destroy()); this.tiles = []; this.scenery = []; this.fadedFor = ''; this.tokens = []; this.land = key;
     const used: Record<string, number> = {};
     HEXES.forEach((h, i) => {
       const land = board.land[i], p = iso(h.x, h.z), n = (used[land] = (used[land] ?? 0) + 1), look = `${land}${land === 'cove' ? 1 : (n % 2) + 1}`;
-      this.tiles.push(this.sprite(`ground_${land}`, p).setDepth(D.ground), this.shadow(look, p), this.sprite(look, p).setDepth(D.standing + p.y));
+      this.tiles.push(this.sprite(`ground_${land}`, p).setDepth(D.ground), this.shadow(look, p));
+      const parts = this.anchors[this.bold ? 'bold' : 'sprites'];
+      for (let k = 0; parts[`${look}~${k}`]; k++) { const img = this.sprite(`${look}~${k}`, p).setDepth(D.standing + p.y + k * 0.01); this.scenery.push({ img, hex: i }); this.tiles.push(img); }
       const num = board.numbers[i];
       if (!num) { this.tokens.push(null); return; }
       const hot = pips(num) === 5, disc = this.sprite('token', { x: 0, y: 0 }), color = hot ? '#c92f45' : '#54384c', dots = this.add.graphics().fillStyle(hot ? 0xc92f45 : C.ink);
       for (let k = 0; k < pips(num); k++) dots.fillCircle((k - (pips(num) - 1) / 2) * 10, 13, 3.6);
-      const t = iso(h.x, h.z + TOKEN, 0.05), under = this.shadow('token', t), box = this.add.container(t.x, t.y, [disc, this.text(0, -13, `${num}`, hot ? 48 : 42, color), dots]).setDepth(D.token);
+      const t = iso(h.x, h.z + this.style.token, 0.05), under = this.shadow('token', t), box = this.add.container(t.x, t.y, [disc, this.text(0, -13, `${num}`, hot ? 48 : 42, color), dots]).setDepth(D.token);
       this.tiles.push(under, box); this.tokens.push(box);
     });
     DOCKS.forEach((d, i) => {
@@ -180,7 +214,7 @@ export class BoardScene extends Phaser.Scene {
     const old = this.pieces.get(key);
     if (old?.frame === frame) return;
     old?.img.destroy(); old?.shadow.destroy();
-    const p = iso(x, z), img = this.sprite(frame, p).setDepth(flat ? D.path : D.home + p.y), shadow = this.shadow(frame, p, flat ? D.pathShadow : D.shadow);
+    const p = iso(x, z), img = this.sprite(frame, p).setDepth(flat ? D.path : this.style.home + p.y), shadow = this.shadow(frame, p, flat ? D.pathShadow : D.shadow);
     this.pieces.set(key, { img, shadow, frame });
     if (!pop || calm()) return;
     shadow.setAlpha(0); this.tweens.add({ targets: shadow, alpha: 1, duration: 300 });
@@ -193,6 +227,32 @@ export class BoardScene extends Phaser.Scene {
     for (const [c, h] of Object.entries(v.homes)) this.stand(`h${c}`, `${h.house ? 'house' : 'cottage'}${h.seat}`, CORNERS[+c].x, CORNERS[+c].z, pop);
     for (const [e, seat] of Object.entries(v.paths)) this.stand(`p${e}`, `path${seat}_${EDGES[+e].lean}`, EDGES[+e].x, EDGES[+e].z, pop, true);
   }
+  /** Is this spot in the picture covered by a solid bit of the sprite? */
+  private covers(img: Img, x: number, y: number) {
+    const f = img.frame, u = x - (img.x - img.originX * f.width), v = y - (img.y - img.originY * f.height), s = this.solid[img.texture.key];
+    return u >= 0 && v >= 0 && u < f.width && v < f.height && s.data[(Math.floor((f.cutY + v) / 4) * s.w + Math.floor((f.cutX + u) / 4)) * 4 + 3] > 120;
+  }
+  /** Scenery in front of a home or a path turns see-through, so nobody has to hunt for their pieces. */
+  private fade() {
+    const key = `${this.clear}|${[...this.pieces].map(([k, p]) => k + p.frame).join()}`;
+    if (key === this.fadedFor) return;
+    this.fadedFor = key;
+    const hide = new Set<Img>();
+    if (this.clear) for (const [k, { img }] of this.pieces) {
+      const o = k[0] === 'p' ? EDGES[+k.slice(1)] : CORNERS[+k.slice(1)], at = iso(o.x, o.z), f = img.frame, x0 = at.x - img.originX * f.width, y0 = at.y - img.originY * f.height, dots: Point[] = [], y = img.y;
+      img.y = at.y; // it may still be dropping in
+      for (let j = 0.5; j < 12; j++) for (let i = 0.5; i < 12; i++) { const p = { x: x0 + (i / 12) * f.width, y: y0 + (j / 12) * f.height }; if (this.covers(img, p.x, p.y)) dots.push(p); }
+      img.y = y;
+      const near = this.scenery.filter(s => s.img.depth > img.depth && Math.hypot(HEXES[s.hex].x - o.x, HEXES[s.hex].z - o.z) < 1.9).map(s => ({ s, n: dots.filter(p => this.covers(s.img, p.x, p.y)).length })).filter(h => h.n);
+      // a leaf over the corner of a roof is fine, so only clear the way when a real share of the piece is hidden
+      if (near.reduce((t, h) => t + h.n, 0) > dots.length * 0.1) near.forEach(h => { if (h.n > dots.length * 0.03) hide.add(h.s.img); });
+    }
+    for (const { img } of this.scenery) {
+      const alpha = hide.has(img) ? FADED : 1;
+      this.tweens.killTweensOf(img);
+      if (calm()) img.setAlpha(alpha); else if (img.alpha !== alpha) this.tweens.add({ targets: img, alpha, duration: 350 });
+    }
+  }
   private dust(p: Point) {
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2, d = this.add.circle(p.x, p.y, 9, 0xffe9bd, 0.95).setDepth(D.fx);
@@ -200,18 +260,18 @@ export class BoardScene extends Phaser.Scene {
     }
   }
   private moveCrab(hex: number, hop: boolean) {
-    const h = HEXES[hex], p = iso(h.x, h.z + CRAB, 0.05);
+    const h = HEXES[hex], p = iso(h.x, h.z + this.style.crab, 0.05);
     if (!this.crab) {
-      this.crab = { img: this.sprite('crab', p).setDepth(D.crab), shadow: this.shadow('crab', p), hex };
+      this.crab = { img: this.sprite('crab', p).setDepth(this.style.crabUp(p.y)), shadow: this.shadow('crab', p), hex };
       this.idle({ targets: this.crab.img, scaleY: 1.04, scaleX: 0.98, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     } else if (this.crab.hex !== hex) {
       const { img, shadow } = this.crab, from = { x: img.x, y: img.y };
       this.crab.hex = hex; shadow.setPosition(p.x, p.y);
-      if (!hop || calm()) img.setPosition(p.x, p.y).setDepth(D.crab);
+      if (!hop || calm()) img.setPosition(p.x, p.y).setDepth(this.style.crabUp(p.y));
       else {
         img.setDepth(D.fx); shadow.setAlpha(0);
         this.tweens.addCounter({ from: 0, to: 1, duration: 620, ease: 'Sine.inOut', onUpdate: t => { const k = t.getValue() ?? 1; img.setPosition(from.x + (p.x - from.x) * k, from.y + (p.y - from.y) * k - Math.sin(k * Math.PI) * 170); },
-          onComplete: () => { img.setPosition(p.x, p.y).setDepth(D.crab); shadow.setAlpha(1); this.dust(p); if (!calm()) this.cameras.main.shake(120, 0.003); } });
+          onComplete: () => { img.setPosition(p.x, p.y).setDepth(this.style.crabUp(p.y)); shadow.setAlpha(1); this.dust(p); if (!calm()) this.cameras.main.shake(120, 0.003); } });
       }
     }
     this.tokens.forEach((t, i) => t?.setAlpha(i === hex ? 0.62 : 1));
@@ -225,7 +285,7 @@ export class BoardScene extends Phaser.Scene {
     this.clearMarks(); this.marksFor = key;
     if (!c) return;
     for (const at of c.spots) {
-      const o = c.what === 'path' ? EDGES[at] : c.what === 'crab' ? { x: HEXES[at].x, z: HEXES[at].z + TOKEN } : CORNERS[at], p = iso(o.x, o.z, c.what === 'house' ? 0.25 : 0.05), g = this.add.graphics(), on = ghost === at;
+      const o = c.what === 'path' ? EDGES[at] : c.what === 'crab' ? { x: HEXES[at].x, z: HEXES[at].z + this.style.token } : CORNERS[at], p = iso(o.x, o.z, c.what === 'house' ? 0.25 : 0.05), g = this.add.graphics(), on = ghost === at;
       const w = c.what === 'crab' ? 62 : c.what === 'path' ? 25 : c.what === 'house' ? 74 : 30, h = w * (c.what === 'path' ? 1 : 0.78), color = c.what === 'crab' ? C.pink : C.green;
       if (c.what === 'crab' || c.what === 'house') g.lineStyle(13, C.cream).strokeEllipse(0, 0, w * 2, h * 2).lineStyle(6, color).strokeEllipse(0, 0, w * 2, h * 2);
       else g.fillStyle(C.ink, 0.25).fillEllipse(0, 5, w * 2, h * 2).fillStyle(C.cream).fillEllipse(0, 0, w * 2, h * 2).fillStyle(on ? C.gold : color).fillEllipse(0, 0, w * 1.35, h * 1.35);
@@ -235,7 +295,7 @@ export class BoardScene extends Phaser.Scene {
       if (!calm()) this.tweens.add({ targets: box, scale: { from: on ? 1.1 : 0.88, to: on ? 1.3 : 1.1 }, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
     if (ghost === null || !c.spots.includes(ghost)) return;
-    const o = c.what === 'path' ? EDGES[ghost] : c.what === 'crab' ? { x: HEXES[ghost].x, z: HEXES[ghost].z + CRAB } : CORNERS[ghost], frame = c.what === 'crab' ? 'crab' : c.what === 'path' ? `path${v.you}_${EDGES[ghost].lean}` : `${c.what}${v.you}`, p = iso(o.x, o.z);
+    const o = c.what === 'path' ? EDGES[ghost] : c.what === 'crab' ? { x: HEXES[ghost].x, z: HEXES[ghost].z + this.style.crab } : CORNERS[ghost], frame = c.what === 'crab' ? 'crab' : c.what === 'path' ? `path${v.you}_${EDGES[ghost].lean}` : `${c.what}${v.you}`, p = iso(o.x, o.z);
     this.ghost = this.sprite(frame, p).setDepth(D.mark + 1).setAlpha(0.86);
     this.idle({ targets: this.ghost, y: p.y - 12, duration: 430, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
@@ -254,7 +314,7 @@ export class BoardScene extends Phaser.Scene {
         this.time.delayedCall(calm() ? 0 : 650, () => {
           if (hit.length) play('got');
           for (const i of hit) {
-            const t = this.tokens[i], h = HEXES[i], p = iso(h.x, h.z + TOKEN);
+            const t = this.tokens[i], h = HEXES[i], p = iso(h.x, h.z + this.style.token);
             if (t?.active && !calm()) this.tweens.add({ targets: t, scale: 1.35, duration: 190, yoyo: true, ease: 'Back.out' });
             const pic = this.add.image(p.x, p.y - 30, `i_${v.board.land[i]}`).setDisplaySize(104, 104).setDepth(D.fx);
             this.tweens.add({ targets: pic, y: p.y - 165, duration: 950, ease: 'Quad.out' }); this.tweens.add({ targets: pic, alpha: 0, delay: 640, duration: 330, onComplete: () => pic.destroy() });

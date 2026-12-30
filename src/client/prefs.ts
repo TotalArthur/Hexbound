@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from 'react';
 
 /** How this player likes the game. Kept on this device only. */
-export interface Prefs { sound: boolean; /** Stops bobbing and sliding. Starts as whatever the device asks for. */ calm: boolean; /** Draws fewer pixels, for old phones. */ saver: boolean; name: string }
+export interface Prefs { sound: boolean; /** Stops bobbing and sliding. Starts as whatever the device asks for. */ calm: boolean; /** Draws fewer pixels, for old phones. */ saver: boolean; /** Trees and rocks turn see-through when they cover a home or a path. */ clear: boolean; /** Brighter homes and paths with a dark edge, and smaller scenery. */ bold: boolean; name: string }
 const KEY = 'hb:settings', listeners = new Set<() => void>();
 function load(): Prefs {
-  const start: Prefs = { sound: true, calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, saver: false, name: '' };
+  const start: Prefs = { sound: true, calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, saver: false, clear: true, bold: false, name: '' };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Record<string, unknown> | null;
-    for (const k of ['sound', 'calm', 'saver'] as const) if (typeof saved?.[k] === 'boolean') start[k] = saved[k] as boolean;
+    for (const k of ['sound', 'calm', 'saver', 'clear', 'bold'] as const) if (typeof saved?.[k] === 'boolean') start[k] = saved[k] as boolean;
     if (typeof saved?.name === 'string') start.name = saved.name.slice(0, 14);
   } catch { /* storage blocked or damaged */ }
   return start;
 }
 let state = load();
-const show = () => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('calm', state.calm); };
+const show = () => { if (typeof document === 'undefined') return; for (const k of ['calm', 'bold'] as const) document.documentElement.classList.toggle(k, state[k]); };
 show();
 export const prefs = {
   get: () => state,

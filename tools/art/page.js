@@ -1,7 +1,7 @@
 // Runs inside headless Chromium. window.art.* is called by render.mjs.
 import view from '../../src/game/camera.json';
 import { C, LIGHT, SHADOW, THREE, setSeed } from './kit.js';
-import { ICONS, LANDS, NO_SHADOW, PIECES, SPRITES } from './models.js';
+import { ICONS, LANDS, NO_SHADOW, PIECES, SCENERY, setBold, SPRITES } from './models.js';
 import { buildIsland, patch } from './island.js';
 
 const SS = 2, { scale: S, squash } = view; // px per world unit, and how much the ground is flattened
@@ -42,13 +42,34 @@ const floor = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).r
 const SOFT = [0.8, 0.71, 0.76], FRONT = new THREE.Vector3(0.45, 0.75, 0.72).normalize();
 const SIZE = 640, UP = 120, seedFor = name => setSeed(name.length * 31 + name.charCodeAt(0) + name.charCodeAt(name.length - 1));
 const grounds = LANDS.map(l => `ground_${l}`);
-const make = name => (name.startsWith('ground_') ? patch(name.slice(7)) : SPRITES[name]());
+/** Hides an object but keeps its shadow falling on the others. */
+const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), unseen = o => o.traverse(m => { if (m.isMesh) m.material = UNSEEN; });
+const make = (name, part) => {
+  if (name.startsWith('ground_')) return patch(name.slice(7));
+  if (!SCENERY[name]) return SPRITES[name]();
+  const g = new THREE.Group(), parts = SCENERY[name](); g.add(...parts);
+  if (part !== undefined) parts.forEach((p, i) => { if (i !== part) unseen(p); });
+  return g;
+};
 window.art = {
-  sprites: [...grounds, ...Object.keys(SPRITES)], flat: [...grounds, ...NO_SHADOW], icons: Object.keys(ICONS), size: SIZE, up: UP,
-  sprite(name) { seedFor(name); const png = shot(stage(make(name), { w: SIZE, h: SIZE, cy: UP, reach: 2.6, tint: NO_SHADOW.includes(name) ? [0.93, 0.87, 0.89] : name === 'crab' || PIECES.includes(name) ? SOFT : SHADOW })); return PIECES.includes(name) ? edged(7, C.edge) : png; },
-  shadow(name) { seedFor(name); const o = make(name); shadowOnly(o); const g = new THREE.Group(); g.add(o, floor()); return shot(stage(g, { w: SIZE, h: SIZE, cy: UP, reach: 2.6 })); },
-  icon(name) {
-    setSeed(5);
+  icons: Object.keys(ICONS), boldIcons: PIECES.filter(n => !n.includes('_')).concat([0, 1, 2, 3].map(i => `path${i}`)), size: SIZE, up: UP,
+  /** Every picture in a sheet. The bold sheet only holds what looks different. */
+  list(bold) {
+    const out = [], add = (of, shadow = true) => { out.push({ name: of, of }); if (shadow) out.push({ name: `${of}_shadow`, of, shadow }); };
+    setBold(bold);
+    for (const of of Object.keys(SCENERY)) { seedFor(of); SCENERY[of]().forEach((_, part) => out.push({ name: `${of}~${part}`, of, part })); out.push({ name: `${of}_shadow`, of, shadow: true }); }
+    if (bold) PIECES.forEach(n => add(n)); else { grounds.forEach(n => add(n, false)); Object.keys(SPRITES).forEach(n => add(n, !NO_SHADOW.includes(n))); }
+    return out;
+  },
+  draw({ of: name, part, shadow }, bold) {
+    setBold(bold); seedFor(name);
+    const o = make(name, part), piece = bold && PIECES.includes(name);
+    if (shadow) { shadowOnly(o); const g = new THREE.Group(); g.add(o, floor()); return shot(stage(g, { w: SIZE, h: SIZE, cy: UP, reach: 2.6 })); }
+    const png = shot(stage(o, { w: SIZE, h: SIZE, cy: UP, reach: 2.6, tint: NO_SHADOW.includes(name) ? [0.93, 0.87, 0.89] : name === 'crab' || piece ? SOFT : SHADOW }));
+    return piece ? edged(7, C.edge) : png;
+  },
+  icon(name, bold = false) {
+    setBold(bold); setSeed(5);
     const o = new THREE.Group(); o.add(ICONS[name]());
     const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), r = b.getBoundingSphere(new THREE.Sphere()).radius;
     return shot(stage(o, { w: 260, h: 260, target: c.toArray(), reach: r * 1.6, map: 1024, scale: 125 / r, tint: SOFT, light: FRONT }));

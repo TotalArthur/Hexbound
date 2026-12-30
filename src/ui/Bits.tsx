@@ -2,10 +2,13 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { RESOURCES, type Pile } from '@/core/board';
 import { icon } from '@/client/files';
 import { play } from '@/client/sound';
+import { usePrefs } from '@/client/prefs';
 import { app } from '@/client/store';
 import { NAMES } from './words';
 
-export const Icon = ({ id, size = 32, alt = '' }: { id: string; size?: number; alt?: string }) => <img src={icon(id)} width={size} height={size} alt={alt} draggable={false} />;
+/** Pictures that have a second version for Bold pieces. */
+const PIECE = /^(cottage|house|path)\d$/;
+export const Icon = ({ id, size = 32, alt = '' }: { id: string; size?: number; alt?: string }) => { const { bold } = usePrefs(); return <img src={icon(bold && PIECE.test(id) ? `${id}-bold` : id)} width={size} height={size} alt={alt} draggable={false} />; };
 export function Btn({ tone = 'green', children, onClick, disabled, small, label }: { tone?: 'green' | 'blue' | 'pink' | 'plain' | 'wood'; children: ReactNode; onClick: () => void; disabled?: boolean; small?: boolean; label?: string }) {
   return <button className={`btn ${tone}${small ? ' small' : ''}`} disabled={disabled} aria-label={label} onClick={() => { play('tap'); onClick(); }}>{children}</button>;
 }

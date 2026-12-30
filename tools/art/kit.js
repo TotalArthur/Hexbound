@@ -6,7 +6,7 @@ export { THREE };
 THREE.ColorManagement.enabled = false;
 
 /** The art palette. Colours live in design/tokens.json, nowhere else. */
-export const C = Object.fromEntries(tokens.color.tokens.filter(t => /^(art|land|seat)-/.test(t.name)).map(t => [t.name.replace(/^art-/, ''), t.value]));
+export const C = Object.fromEntries(tokens.color.tokens.filter(t => /^(art|land|seat|bold)-/.test(t.name)).map(t => [t.name.replace(/^art-/, ''), t.value]));
 export const SHADOW = [0.66, 0.6, 0.78];
 export const LIGHT = new THREE.Vector3(0.62, 0.8, 0.14).normalize();
 

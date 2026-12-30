@@ -7,7 +7,8 @@
   --head: 'Lilita One', 'Baloo 2 Variable', sans-serif; --text: 'Baloo 2 Variable', 'Trebuchet MS', sans-serif;
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
-.seat-red { --s: #f2242f; --sd: #a80f2b; --st: #fff; } .seat-blue { --s: #1a7dff; --sd: #0d47a8; --st: #fff; } .seat-cream { --s: #ffffff; --sd: #b3a3b5; --st: #54384c; } .seat-plum { --s: #8f2be0; --sd: #54168c; --st: #fff; }
+.seat-red { --s: #e2463f; --sd: #a92b35; --st: #fff; } .seat-blue { --s: #2f86d6; --sd: #1f5c9e; --st: #fff; } .seat-cream { --s: #fff1d6; --sd: #cdb09a; --st: #54384c; } .seat-plum { --s: #6b3f86; --sd: #472a5e; --st: #fff; }
+.bold .seat-red { --s: #f2242f; --sd: #a80f2b; } .bold .seat-blue { --s: #1a7dff; --sd: #0d47a8; } .bold .seat-cream { --s: #fff; --sd: #b3a3b5; } .bold .seat-plum { --s: #8f2be0; --sd: #54168c; }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sea); color: var(--ink); font: 600 16px/1.35 var(--text); overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; } button:disabled { cursor: default; }

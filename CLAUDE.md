@@ -20,4 +20,4 @@ An island trading and building game by AWD Labs. Phaser 4, Next.js static export
 ## Art and design
 
 - Read `design/README.md` before drawing or styling anything. Colours live in `design/tokens.json`.
-- Models are code in `tools/art/models.js`. After changing one, run `npm run art -- <name>`. Never edit the pictures by hand.
+- Models are code in `tools/art/models.js`. After changing one, run `npm run art -- <name>` (use `npm run art` on a fresh copy). It draws both the usual look and Bold pieces. Never edit the pictures by hand.

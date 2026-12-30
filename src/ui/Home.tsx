@@ -104,6 +104,8 @@ export function Settings() {
   return (
     <Sheet title="Settings">
       <Field title="Sound"><Switch label="Sound" on={p.sound} onChange={sound => prefs.set({ sound })} /></Field>
+      <Field title="See-through trees" note="Trees and rocks fade when they cover a house or path."><Switch label="See-through trees" on={p.clear} onChange={clear => prefs.set({ clear })} /></Field>
+      <Field title="Bold pieces" note="Brighter houses and paths with a dark edge, and smaller trees."><Switch label="Bold pieces" on={p.bold} onChange={bold => prefs.set({ bold })} /></Field>
       <Field title="Less movement" note="Stops the bobbing, sliding and shaking."><Switch label="Less movement" on={p.calm} onChange={calm => prefs.set({ calm })} /></Field>
       <Field title="Save battery" note="Draws a little less sharply."><Switch label="Save battery" on={p.saver} onChange={saver => prefs.set({ saver })} /></Field>
       <div className="foot"><Btn tone="wood" onClick={() => app.open('help')}>How to play</Btn>{table && <Btn tone="pink" onClick={() => table.leave()}>{table.online ? 'Leave game' : 'Save and quit'}</Btn>}</div>
